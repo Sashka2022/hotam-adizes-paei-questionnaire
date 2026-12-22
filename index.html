@@ -6,7 +6,7 @@
 <title>שאלון אדיג'ס – מיפוי סגנונות החלטה וניהול</title>
 <link rel="icon" href="assets/logo/hotam-logo-hebrew.png">
 <link rel="stylesheet" href="css/hotam-tokens.css">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js"></script>
 </head>
@@ -82,7 +82,14 @@
           <span id="result-name"></span>
           <span id="result-date"></span>
         </div>
+        <div class="raw-summary">
+          <h2 id="raw-leader"></h2>
+          <p id="rank-summary"></p>
+          <p id="total-check"></p>
+        </div>
+        <div class="norm-caption">קוד PAEI לפי טווחי הנורמות</div>
         <div class="paei-code" id="paei-code"></div>
+        <p class="norm-explanation">אות גדולה מציינת בולטות עיקרית או עיקרית מאוד לפי טווחי הסגנון. הטווחים שונים בין P, A, E ו-I; לכן הקוד והדירוג הגולמי אינם בהכרח זהים. זהו כלי לרפלקציה, לא אבחון אישיות.</p>
       </div>
 
       <div class="card results-grid">
@@ -92,6 +99,7 @@
         <div id="badges-wrap" class="badges-wrap"></div>
       </div>
 
+      <h2 class="profile-title">הפרופיל המלא שלך: ארבעת הסגנונות</h2>
       <div id="highlight-styles"></div>
 
       <div class="card">
@@ -112,7 +120,7 @@
 
 </main>
 
-<script src="js/data.js"></script>
-<script src="js/app.js"></script>
+<script src="js/data.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>

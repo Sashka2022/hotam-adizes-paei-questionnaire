@@ -418,3 +418,20 @@ body.hotam {
   .site-header { display: none; }
   .logo-print { display: block; margin: 0 auto var(--sp-4); height: 48px; }
 }
+
+/* Raw score summary is deliberately distinct from norm-based prominence. */
+.raw-summary { background: var(--bg2); border: 1px solid var(--border); padding: var(--sp-4); border-radius: var(--r-sm); margin: 0 0 var(--sp-5); }
+.raw-summary h2 { margin: 0 0 var(--sp-2); color: var(--hotam-blue); font-size: clamp(18px, 4vw, 26px); }
+.raw-summary p { margin: 4px 0; font-size: var(--fs-small); }
+.norm-caption { font-weight: 700; color: var(--fg2); }
+.norm-explanation, .relative-note { font-size: var(--fs-small); line-height: 1.65; color: var(--fg2); }
+.badge-row { flex-wrap: wrap; gap: 8px; }
+.badge-row.raw-highest { border: 2px solid var(--hotam-blue); }
+.raw-label { display: block; font-size: var(--fs-small); font-weight: 700; color: var(--hotam-blue); }
+.style-detail-card.card:not(.raw-highest) { border-inline-start: 3px solid var(--border); }
+.detail-score { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.practice-grid { background: var(--bg2); padding: var(--sp-4); border-radius: var(--r-sm); margin-bottom: var(--sp-4); }
+.practice-grid p { margin: 4px 0; line-height: 1.55; }
+.more-details summary { cursor: pointer; font-weight: 700; margin-bottom: var(--sp-3); }
+.profile-title { margin: var(--sp-6) 0 var(--sp-3); }
+@media print { .style-detail-card { break-inside: auto; } .style-detail-item, .practice-grid > div { break-inside: avoid; } }

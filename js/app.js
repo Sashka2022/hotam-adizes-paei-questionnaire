@@ -153,7 +153,7 @@
 
   function isQuestionComplete(answer) {
     const values = STYLE_ORDER.map((l) => answer[l]);
-    return values.every((v) => v !== null) && new Set(values).size === 4;
+    return values.every((v) => VALUES.includes(v)) && new Set(values).size === VALUES.length;
   }
 
   function updateNextButtonState() {
@@ -209,7 +209,20 @@
   let chartInstance = null;
 
   function finishQuiz() {
+    const invalid = state.answers.findIndex((answer) => !isQuestionComplete(answer));
+    if (invalid !== -1) {
+      state.currentIndex = invalid;
+      renderQuestion();
+      showToast("יש להשלים את כל ארבעת הערכים לפני המיפוי.");
+      return;
+    }
     const totals = computeScores();
+    const totalPoints = STYLE_ORDER.reduce((sum, letter) => sum + totals[letter], 0);
+    const expected = TOTAL_QUESTIONS * VALUES.reduce((sum, value) => sum + value, 0);
+    if (totalPoints !== expected) {
+      showToast("לא ניתן לחשב את התוצאות: סכום הניקוד אינו תקין.");
+      return;
+    }
     const prominence = {};
     STYLE_ORDER.forEach((l) => (prominence[l] = getProminence(l, totals[l])));
 
@@ -223,7 +236,20 @@
     const today = new Date().toLocaleDateString("he-IL", { year: "numeric", month: "long", day: "numeric" });
     document.getElementById("result-date").textContent = `תאריך מילוי: ${today}`;
 
-    // קוד PAEI
+    // Separate the raw-score ranking from the questionnaire's style-specific norms.
+    const rankedLetters = STYLE_ORDER.slice().sort((a, b) => totals[b] - totals[a]);
+    const highest = totals[rankedLetters[0]];
+    const leaders = rankedLetters.filter((letter) => totals[letter] === highest);
+    const leadNames = leaders.map((letter) => RESULT_KEY[letter].title).join(" / ");
+    document.getElementById("raw-leader").textContent =
+      `הניקוד הגבוה ביותר: ${leadNames} — ${highest} נקודות`;
+    document.getElementById("rank-summary").textContent =
+      leaders.length > 1 ? "מספר סגנונות קיבלו אותו ניקוד מרבי; אין סגנון מוביל יחיד." :
+      `הפער מהסגנון הבא: ${highest - totals[rankedLetters[1]]} נקודות.`;
+    const totalPoints = STYLE_ORDER.reduce((sum, letter) => sum + totals[letter], 0);
+    document.getElementById("total-check").textContent =
+      `סה״כ: ${totalPoints} נקודות מתוך ${TOTAL_QUESTIONS * 15} (20 שאלות × 15 נקודות).`;
+    // קוד PAEI לפי טווחי הנורמות המקוריים, לא לפי סדר הניקוד הגולמי.
     const codeEl = document.getElementById("paei-code");
     codeEl.innerHTML = "";
     STYLE_ORDER.forEach((letter) => {
@@ -237,13 +263,15 @@
     // תגיות + ניקוד
     const badgesWrap = document.getElementById("badges-wrap");
     badgesWrap.innerHTML = "";
-    STYLE_ORDER.forEach((letter) => {
+    rankedLetters.forEach((letter) => {
       const row = document.createElement("div");
-      row.className = "badge-row";
+      const isLeader = leaders.includes(letter);
+      row.className = "badge-row" + (isLeader ? " raw-highest" : "");
       row.innerHTML = `
         <span>
           <span class="style-name">${RESULT_KEY[letter].title}</span>
-          <span class="style-score">(${totals[letter]} נק')</span>
+          <span class="style-score">(${totals[letter]} נק׳ מתוך 160)</span>
+          ${isLeader ? '<span class="raw-label">ניקוד מרבי</span>' : ""}
         </span>
         <span class="badge ${badgeClass(prominence[letter])}">${prominence[letter]}</span>
       `;
@@ -253,28 +281,39 @@
     // גרף רדאר
     renderChart(totals);
 
-    // כרטיסיות עומק לסגנונות עיקריים / עיקריים מאוד
+    // Full personal feedback for all four styles, including lower-ranked ones.
     const highlightWrap = document.getElementById("highlight-styles");
     highlightWrap.innerHTML = "";
-    const prominentLetters = STYLE_ORDER.filter(
-      (l) => prominence[l] === "עיקרי מאוד" || prominence[l] === "עיקרי"
-    ).sort((a, b) => totals[b] - totals[a]);
-
-    prominentLetters.forEach((letter) => {
+    rankedLetters.forEach((letter) => {
       const info = RESULT_KEY[letter];
+      const support = DEVELOPMENT_GUIDE[letter];
       const card = document.createElement("div");
-      card.className = "card style-detail-card";
-      const itemsHtml = FIELD_LABELS.map(
-        (f) => `
+      const isLeader = leaders.includes(letter);
+      const rank = 1 + rankedLetters.filter((l) => totals[l] > totals[letter]).length;
+      card.className = "card style-detail-card" + (isLeader ? " raw-highest" : "");
+      const relative = isLeader
+        ? "זהו אחד מסגנונות הפעולה שקיבלו אצלך את הניקוד הגבוה ביותר. כדאי לבחון מתי הוא משרת את המטרה ומתי יש צורך בסגנון משלים."
+        : "סגנון זה קיבל אצלך פחות נקודות מהניקוד המרבי. הוא עשוי להיות מקור ליכולת משלימה; הניקוד אינו מעיד שאינך מסוגל/ת לפעול כך.";
+      const itemsHtml = FIELD_LABELS.map((f) => `
         <div class="style-detail-item">
           <div class="item-label">${f.label}</div>
           <div class="item-value">${info[f.key]}</div>
-        </div>`
-      ).join("");
+        </div>`).join("");
       card.innerHTML = `
-        <h3>${info.title} <span class="badge ${badgeClass(prominence[letter])}">${prominence[letter]}</span></h3>
-        <div class="style-detail-grid">${itemsHtml}</div>
-      `;
+        <h3>${info.title}</h3>
+        <div class="detail-score"><strong>${totals[letter]} מתוך 160 · דירוג גולמי ${rank}</strong>
+          <span class="badge ${badgeClass(prominence[letter])}">${prominence[letter]}</span>
+        </div>
+        <p class="relative-note">${relative}</p>
+        <div class="style-detail-grid practice-grid">
+          <div><strong>התרומה של הסגנון</strong><p>${support.strength}</p></div>
+          <div><strong>כשמפעילים אותו יתר על המידה</strong><p>${support.risk}</p></div>
+          <div><strong>מה כדאי לתרגל בעבודה עם צוות</strong><p>${support.practice}</p></div>
+        </div>
+        <details class="more-details" open>
+          <summary>כל מאפייני הסגנון</summary>
+          <div class="style-detail-grid">${itemsHtml}</div>
+        </details>`;
       highlightWrap.appendChild(card);
     });
 
@@ -283,7 +322,13 @@
   }
 
   function renderChart(totals) {
-    const ctx = document.getElementById("paei-chart").getContext("2d");
+    const canvas = document.getElementById("paei-chart");
+    if (typeof Chart !== "function") {
+      canvas.hidden = true;
+      return;
+    }
+    canvas.hidden = false;
+    const ctx = canvas.getContext("2d");
     const labels = STYLE_ORDER.map((l) => RESULT_KEY[l].title);
     const data = STYLE_ORDER.map((l) => totals[l]);
 
